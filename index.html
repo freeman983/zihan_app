@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎮 子涵的游戏大厅</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: "PingFang SC", "Comic Sans MS", sans-serif;
+    background: linear-gradient(160deg, #a8e6cf 0%, #dcedc1 45%, #ffd3b6 100%);
+    user-select: none; -webkit-user-select: none;
+  }
+  header { text-align: center; padding: 40px 16px 20px; }
+  header h1 { font-size: 46px; color: #ff8b94; margin: 0; text-shadow: 2px 2px 0 #fff; }
+  header p { font-size: 22px; color: #666; margin: 12px 0 0; }
+  #grid {
+    display: grid; gap: 24px; padding: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    max-width: 800px; margin: 0 auto;
+  }
+  .card {
+    background: #fff; border-radius: 28px; padding: 30px 20px; text-align: center;
+    text-decoration: none; color: #444; cursor: pointer;
+    box-shadow: 0 10px 0 rgba(0,0,0,0.08), 0 16px 30px rgba(0,0,0,0.12);
+    transition: transform 0.15s, box-shadow 0.15s; border: 5px solid #fff;
+  }
+  @media (hover: hover) {
+    .card:hover { transform: translateY(-8px) scale(1.03); }
+  }
+  .card:active { transform: translateY(2px); box-shadow: 0 4px 0 rgba(0,0,0,0.08); }
+  .card .ic { font-size: 80px; line-height: 1; display: block; }
+  .card .nm { font-size: 28px; font-weight: bold; margin-top: 15px; color: #333; }
+  .card .ds { font-size: 16px; color: #777; margin-top: 10px; line-height: 1.5; }
+  .c1 { border-color: #ffaaa5; } 
+  .c2 { border-color: #a8e6cf; }
+  footer { text-align: center; color: #999; font-size: 16px; padding: 20px 0 40px; }
+  /* 移动端优化 */
+  html, body { min-height: 100dvh; }
+  footer { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
+  @media (max-width: 480px) {
+    header { padding: 30px 12px 10px; }
+    header h1 { font-size: 34px; }
+    header p { font-size: 18px; }
+    #grid { gap: 16px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    .card { padding: 20px 14px; border-radius: 20px; border-width: 4px; }
+    .card .ic { font-size: 60px; }
+    .card .nm { font-size: 22px; margin-top: 12px; }
+    .card .ds { font-size: 14px; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎮 子涵的游戏大厅</h1>
+    <p>选择一个游戏，开始奇妙的冒险吧！</p>
+  </header>
+
+  <div id="grid">
+    <a class="card c1" href="turtle-soup.html">
+      <span class="ic">🐢</span>
+      <div class="nm">海龟汤推理</div>
+      <div class="ds">左边玩家提问，右边主持人判定！开动脑筋猜出每一个离奇故事的真相。</div>
+    </a>
+    <a class="card c2" href="pacman.html">
+      <span class="ic">ᗧ</span>
+      <div class="nm">吃豆人挑战</div>
+      <div class="ds">三大关卡挑战你的反应极限，吃掉满屏的豆子，并且小心被幽灵包抄！</div>
+    </a>
+  </div>
+
+  <footer>🌟 子涵专属游戏空间 🌟</footer>
+</body>
+</html>
