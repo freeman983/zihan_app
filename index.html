@@ -1,388 +1,75 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🐢 海龟汤推理游戏</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎮 子涵的游戏大厅</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
-    background: linear-gradient(160deg, #a8e6cf 0%, #56cfe1 50%, #5390d9 100%);
-    min-height: 100vh;
-    color: #2b2d42;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 18px 14px 40px;
-    -webkit-tap-highlight-color: transparent;
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: "PingFang SC", "Comic Sans MS", sans-serif;
+    background: linear-gradient(160deg, #a8e6cf 0%, #dcedc1 45%, #ffd3b6 100%);
+    user-select: none; -webkit-user-select: none;
   }
-  h1 {
-    font-size: 2rem;
-    color: #fff;
-    text-shadow: 2px 3px 0 rgba(0,0,0,0.15);
-    margin: 6px 0 2px;
-    text-align: center;
+  header { text-align: center; padding: 40px 16px 20px; }
+  header h1 { font-size: 46px; color: #ff8b94; margin: 0; text-shadow: 2px 2px 0 #fff; }
+  header p { font-size: 22px; color: #666; margin: 12px 0 0; }
+  #grid {
+    display: grid; gap: 24px; padding: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    max-width: 800px; margin: 0 auto;
   }
-  .subtitle {
-    color: #fff8;
-    font-size: 0.9rem;
-    margin-bottom: 16px;
-    text-align: center;
+  .card {
+    background: #fff; border-radius: 28px; padding: 30px 20px; text-align: center;
+    text-decoration: none; color: #444; cursor: pointer;
+    box-shadow: 0 10px 0 rgba(0,0,0,0.08), 0 16px 30px rgba(0,0,0,0.12);
+    transition: transform 0.15s, box-shadow 0.15s; border: 5px solid #fff;
   }
-
-  /* 左右两个屏幕 */
-  .stage {
-    display: flex;
-    gap: 18px;
-    width: 100%;
-    max-width: 1000px;
-    align-items: stretch;
+  @media (hover: hover) {
+    .card:hover { transform: translateY(-8px) scale(1.03); }
   }
-  .screen {
-    flex: 1;
-    background: #fff;
-    border-radius: 26px;
-    padding: 22px 20px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.18);
-    display: flex;
-    flex-direction: column;
-  }
-  .screen-head {
-    font-size: 1.15rem;
-    font-weight: 800;
-    padding: 8px 14px;
-    border-radius: 16px;
-    text-align: center;
-    margin-bottom: 16px;
-  }
-  .player .screen-head { background: #e0f7fa; color: #006978; }
-  .host   .screen-head { background: #fde2ef; color: #a4133c; }
-
-  .label {
-    display: inline-block;
-    background: #ffd166;
-    color: #7a4a00;
-    font-weight: 700;
-    padding: 4px 14px;
-    border-radius: 20px;
-    font-size: 0.88rem;
-    margin-bottom: 12px;
-    align-self: flex-start;
-  }
-  .puzzle-title {
-    font-size: 1.4rem;
-    font-weight: 800;
-    margin-bottom: 10px;
-    color: #1d3557;
-  }
-  .puzzle-text {
-    font-size: 1.18rem;
-    line-height: 1.75;
-    color: #333;
-  }
-  .difficulty { margin-top: 12px; font-size: 1.05rem; }
-
-  /* 玩家屏幕：等待 / 真相 */
-  .waiting {
-    margin-top: auto;
-    text-align: center;
-    color: #8aa;
-    font-size: 1rem;
-    padding-top: 18px;
-  }
-  #playerAnswer {
-    display: none;
-    margin-top: 16px;
-    background: #fff3d6;
-    border: 3px dashed #ffb703;
-    border-radius: 18px;
-    padding: 18px;
-  }
-  #playerAnswer .answer-text {
-    font-size: 1.15rem;
-    line-height: 1.75;
-    color: #5a3e00;
-    margin-top: 6px;
-  }
-
-  /* 主持人屏幕：秘密答案 */
-  .secret {
-    background: #fff0f5;
-    border: 3px solid #ffb3c6;
-    border-radius: 18px;
-    padding: 16px;
-    margin-bottom: 16px;
-  }
-  .secret .label { background: #ef476f; color: #fff; }
-  .secret .answer-text {
-    font-size: 1.08rem;
-    line-height: 1.7;
-    color: #6a0033;
-    margin-top: 6px;
-  }
-
-  /* 回答大按钮 */
-  .answer-row { display: flex; gap: 10px; margin-bottom: 10px; }
-  .answer-btn {
-    flex: 1;
-    border: none;
-    border-radius: 18px;
-    padding: 18px 4px;
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: #fff;
-    cursor: pointer;
-    transition: transform 0.1s;
-    box-shadow: 0 5px 0 rgba(0,0,0,0.18);
-  }
-  .answer-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.18); }
-  .btn-yes { background: #06d6a0; }
-  .btn-no  { background: #ef476f; }
-  .btn-na  { background: #ffa552; }
-  .btn-correct {
-    width: 100%;
-    background: linear-gradient(90deg, #f72585, #b5179e, #7209b7);
-    font-size: 1rem;
-    line-height: 1.4;
-  }
-  .answer-btn .emoji { display: block; font-size: 1.7rem; margin-bottom: 3px; }
-
-  .control-row { display: flex; gap: 10px; margin-top: auto; padding-top: 16px; flex-wrap: wrap; }
-  .ctrl-btn {
-    flex: 1;
-    min-width: 120px;
-    border: none;
-    border-radius: 16px;
-    padding: 14px;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.1s;
-  }
-  .ctrl-btn:active { transform: scale(0.96); }
-  .reveal { background: #118ab2; color: #fff; }
-  .next   { background: #fff; color: #118ab2; border: 3px solid #118ab2; }
-
-  /* 弹出的回答提示（铺满全屏） */
-  #reaction {
-    position: fixed; inset: 0;
-    display: none; align-items: center; justify-content: center;
-    pointer-events: none; z-index: 50;
-  }
-  #reaction .bubble {
-    font-size: 5rem; font-weight: 900; color: #fff;
-    text-shadow: 0 6px 16px rgba(0,0,0,0.35);
-    text-align: center;
-  }
-  @keyframes pop {
-    0% { transform: scale(0.2); opacity: 0; }
-    35% { transform: scale(1.25); opacity: 1; }
-    70% { transform: scale(1); opacity: 1; }
-    100% { transform: scale(1.05); opacity: 0; }
-  }
-
-  .footer { color: #fff9; font-size: 0.85rem; margin-top: 22px; text-align: center; }
-
-  /* 手机上窄屏：上下排列 */
-  @media (max-width: 720px) {
-    .stage { flex-direction: column; }
+  .card:active { transform: translateY(2px); box-shadow: 0 4px 0 rgba(0,0,0,0.08); }
+  .card .ic { font-size: 80px; line-height: 1; display: block; }
+  .card .nm { font-size: 28px; font-weight: bold; margin-top: 15px; color: #333; }
+  .card .ds { font-size: 16px; color: #777; margin-top: 10px; line-height: 1.5; }
+  .c1 { border-color: #ffaaa5; } 
+  .c2 { border-color: #a8e6cf; }
+  footer { text-align: center; color: #999; font-size: 16px; padding: 20px 0 40px; }
+  /* 移动端优化 */
+  html, body { min-height: 100dvh; }
+  footer { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
+  @media (max-width: 480px) {
+    header { padding: 30px 12px 10px; }
+    header h1 { font-size: 34px; }
+    header p { font-size: 18px; }
+    #grid { gap: 16px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    .card { padding: 20px 14px; border-radius: 20px; border-width: 4px; }
+    .card .ic { font-size: 60px; }
+    .card .nm { font-size: 22px; margin-top: 12px; }
+    .card .ds { font-size: 14px; margin-top: 8px; }
   }
 </style>
 </head>
 <body>
-  <h1>🐢 海龟汤推理游戏</h1>
-  <p class="subtitle">左边是玩家屏幕，右边是主持人屏幕 · 问问题，猜出真相！</p>
+  <header>
+    <h1>🎮 子涵的游戏大厅</h1>
+    <p>选择一个游戏，开始奇妙的冒险吧！</p>
+  </header>
 
-  <div class="stage">
-
-    <!-- 玩家屏幕 -->
-    <div class="screen player">
-      <div class="screen-head">🕵️‍♀️ 玩家屏幕（你来猜）</div>
-      <span class="label">🍲 谜面</span>
-      <div class="puzzle-title" id="title"></div>
-      <div class="puzzle-text" id="puzzle"></div>
-      <div class="difficulty" id="difficulty"></div>
-
-      <div id="playerAnswer">
-        <span class="label" style="background:#ef476f;color:#fff;">🎉 真相</span>
-        <div class="answer-text" id="playerAnswerText"></div>
-      </div>
-
-      <div class="waiting" id="waiting">🤔 想一想，问主持人「是不是…？」</div>
-    </div>
-
-    <!-- 主持人屏幕 -->
-    <div class="screen host">
-      <div class="screen-head">🤫 主持人屏幕（只有你能看）</div>
-
-      <div class="secret">
-        <span class="label">🔑 秘密答案</span>
-        <div class="answer-text" id="answer"></div>
-      </div>
-
-      <div class="answer-row">
-        <button class="answer-btn btn-yes" onclick="react('yes')"><span class="emoji">✅</span>是的</button>
-        <button class="answer-btn btn-no" onclick="react('no')"><span class="emoji">❌</span>不是</button>
-        <button class="answer-btn btn-na" onclick="react('na')"><span class="emoji">🤷</span>没关系</button>
-      </div>
-      <button class="answer-btn btn-correct" onclick="celebrate()">
-        <span class="emoji">🎯</span>玩家猜对啦！点这里撒花 🎉
-      </button>
-
-      <div class="control-row">
-        <button class="ctrl-btn reveal" onclick="revealToPlayer()">💡 公布真相给玩家</button>
-        <button class="ctrl-btn next" onclick="nextPuzzle()">🔄 换一道题</button>
-      </div>
-    </div>
-
+  <div id="grid">
+    <a class="card c1" href="turtle-soup.html">
+      <span class="ic">🐢</span>
+      <div class="nm">海龟汤推理</div>
+      <div class="ds">左边玩家提问，右边主持人判定！开动脑筋猜出每一个离奇故事的真相。</div>
+    </a>
+    <a class="card c2" href="pacman.html">
+      <span class="ic">ᗧ</span>
+      <div class="nm">吃豆人挑战</div>
+      <div class="ds">三大关卡挑战你的反应极限，吃掉满屏的豆子，并且小心被幽灵包抄！</div>
+    </a>
   </div>
 
-  <p class="footer">第 <span id="counter">1</span> / <span id="total">1</span> 题 · 用脑筋动一动 🧠</p>
-
-  <div id="reaction"><div class="bubble" id="bubble"></div></div>
-
-<script>
-const puzzles = [
-  { title:"会哭的雪人", puzzle:"太阳出来了，雪人开心地笑着。可是过了一会儿，雪人竟然「哭」了。这是为什么呢？", answer:"太阳越来越热，把雪人慢慢晒化了。融化流下来的水，看起来就像雪人在流眼泪一样。☀️⛄", difficulty:"⭐ 简单" },
-  { title:"吃不到的蛋糕", puzzle:"小猫饿得肚子咕咕叫，桌上就摆着一块香喷喷的大蛋糕。可是小猫看了半天，一口都没吃。为什么？", answer:"因为那不是真的蛋糕，而是画在画里的蛋糕，当然吃不到啦！🎨🍰", difficulty:"⭐ 简单" },
-  { title:"白天的星星", puzzle:"晴朗的大白天，太阳明晃晃的。小朋友抬起头，居然看见了满天的星星！这是怎么回事？", answer:"他正躺在自己的房间里，看见的是贴在天花板上的夜光星星贴纸。✨🛏️", difficulty:"⭐⭐ 中等" },
-  { title:"吹不灭的蜡烛", puzzle:"过生日时，妹妹鼓起腮帮子用力吹蜡烛。可是不管怎么吹，蜡烛都吹不灭。为什么？", answer:"那是一支电子蜡烛（LED小灯），它不是真的火，所以用嘴吹是吹不灭的，要用手关开关。🕯️🔋", difficulty:"⭐⭐ 中等" },
-  { title:"淋不湿的小强", puzzle:"外面下着哗啦啦的大雨，小强却在那里看了好久好久的雨。回到家，他身上一滴水都没有，干干的。为什么？", answer:"因为小强一直待在屋子里，隔着窗户玻璃看外面下雨，雨当然淋不到他啦！🌧️🪟", difficulty:"⭐ 简单" },
-  { title:"倒着走的小美", puzzle:"小美在公园里一会儿往前飞，一会儿又「倒着」往后退，可是她一点都不怕摔跤，还笑得很开心。她在干什么？", answer:"小美在荡秋千！荡过去是往前，荡回来就是「倒着」往后退，所以她一点都不怕。🛝😄", difficulty:"⭐⭐ 中等" },
-  { title:"长不大的鱼", puzzle:"丽丽养了一条小鱼，每天都很认真地喂它吃东西。可是过了好久好久，这条鱼一点都没长大。为什么？", answer:"因为那是一条橡皮做的玩具鱼，不是活的鱼，所以怎么喂都不会长大。🐟🧸", difficulty:"⭐ 简单" },
-  { title:"黑屋子里的光", puzzle:"一个房间没有窗户，也没有开灯，里面黑漆漆的。可是小红一走进去，马上就能看清房间里的东西。为什么？", answer:"因为现在是白天，房间的门是开着的，外面的光从门口照了进来，所以屋里也亮亮的。🚪💡", difficulty:"⭐⭐ 中等" }
-];
-
-let current = 0;
-let audioCtx = null;
-
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-}
-shuffle(puzzles);
-
-function render() {
-  const p = puzzles[current];
-  document.getElementById("title").textContent = p.title;
-  document.getElementById("puzzle").textContent = p.puzzle;
-  document.getElementById("answer").textContent = p.answer;
-  document.getElementById("playerAnswerText").textContent = p.answer;
-  document.getElementById("difficulty").textContent = p.difficulty;
-  document.getElementById("playerAnswer").style.display = "none";  // 玩家看不到答案
-  document.getElementById("waiting").style.display = "block";
-  document.getElementById("counter").textContent = current + 1;
-  document.getElementById("total").textContent = puzzles.length;
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-const reactions = {
-  yes: { text:"✅ 是的！", color:"#06d6a0" },
-  no:  { text:"❌ 不是哦", color:"#ef476f" },
-  na:  { text:"🤷 没关系", color:"#ffa552" }
-};
-
-function react(type) {
-  const r = reactions[type];
-  const box = document.getElementById("reaction");
-  const bubble = document.getElementById("bubble");
-  bubble.textContent = r.text;
-  bubble.style.color = r.color;
-  box.style.display = "flex";
-  bubble.style.animation = "none";
-  void bubble.offsetWidth;
-  bubble.style.animation = "pop 0.7s ease";
-  beep(type);
-  setTimeout(() => { box.style.display = "none"; }, 700);
-}
-
-// 把真相公布到玩家屏幕
-function revealToPlayer() {
-  document.getElementById("playerAnswer").style.display = "block";
-  document.getElementById("waiting").style.display = "none";
-}
-
-// 玩家猜对了！撒花 + 公布真相
-function celebrate() {
-  const box = document.getElementById("reaction");
-  const bubble = document.getElementById("bubble");
-  bubble.textContent = "🎉 答对啦！🎉";
-  bubble.style.color = "#f72585";
-  box.style.display = "flex";
-  bubble.style.animation = "none";
-  void bubble.offsetWidth;
-  bubble.style.animation = "pop 0.9s ease";
-  winSound();
-  dropConfetti();
-  setTimeout(() => { box.style.display = "none"; }, 1200);
-  revealToPlayer();
-}
-
-function dropConfetti() {
-  const emojis = ["🎉","⭐","🎊","🌟","💖","🐢","🏆"];
-  for (let i = 0; i < 30; i++) {
-    const c = document.createElement("div");
-    c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-    c.style.position = "fixed";
-    c.style.left = Math.random() * 100 + "vw";
-    c.style.top = "-10vh";
-    c.style.fontSize = (1.2 + Math.random() * 1.8) + "rem";
-    c.style.zIndex = 60;
-    c.style.pointerEvents = "none";
-    c.style.transition = "transform 2.2s ease-in, opacity 2.2s ease-in";
-    document.body.appendChild(c);
-    requestAnimationFrame(() => {
-      c.style.transform = "translateY(110vh) rotate(" + (Math.random()*720-360) + "deg)";
-      c.style.opacity = "0";
-    });
-    setTimeout(() => c.remove(), 2300);
-  }
-}
-
-function winSound() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    [523, 659, 784, 1047].forEach((f, i) => {
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.connect(g); g.connect(audioCtx.destination);
-      o.type = "triangle";
-      o.frequency.value = f;
-      const t = audioCtx.currentTime + i * 0.12;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.start(t);
-      o.stop(t + 0.2);
-    });
-  } catch (e) {}
-}
-
-function nextPuzzle() {
-  current = (current + 1) % puzzles.length;
-  if (current === 0) shuffle(puzzles);
-  render();
-}
-
-function beep(type) {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.connect(g); g.connect(audioCtx.destination);
-    o.type = "sine";
-    o.frequency.value = type === "yes" ? 660 : type === "no" ? 280 : 440;
-    g.gain.setValueAtTime(0.18, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-    o.start();
-    o.stop(audioCtx.currentTime + 0.25);
-  } catch (e) {}
-}
-
-render();
-</script>
+  <footer>🌟 子涵专属游戏空间 🌟</footer>
 </body>
 </html>
