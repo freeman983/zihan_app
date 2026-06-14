@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>吃豆人 - 关卡挑战</title>
+<style>
+  :root {
+    --bg-color: #0d1b2a;
+    --wall-color: #0077b6;
+    --dot-color: #ffd166;
+    --pacman-color: #ffd166;
+    --ghost-1: #ef476f;
+    --ghost-2: #06d6a0;
+    --ghost-3: #118ab2;
+    --ghost-4: #f78c6b;
+    --ghost-5: #9d4edd;
+    --text-color: #fff;
+    --cell-size: 20px;
+  }
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'PingFang SC', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 10px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  h1 { 
+    text-shadow: 0 0 15px rgba(255, 255, 255, 0.6); 
+    font-size: 2rem;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+  }
+  .subtitle {
+    color: #8892b0;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  
+  #header-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  #score-board {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-bottom: 15px;
+    background: rgba(255,255,255,0.05);
+    padding: 12px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-sizing: border-box;
+  }
+  
+  #level-badge {
+    background: linear-gradient(45deg, #f72585, #7209b7);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 1rem;
+    box-shadow: 0 0 10px rgba(247, 37, 133, 0.5);
+  }
+
+  #message { color: var(--dot-color); font-size: 1.1rem; flex: 1; text-align: center; }
+  
+  #game-wrapper {
+    width: 100%;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  #game-container {
+    position: relative;
+    background: #000;
+    border: 4px solid var(--wall-color);
+    border-radius: 12px;
+    box-shadow: 0 0 30px rgba(0, 119, 182, 0.6);
+    padding: 10px;
+    transition: all 0.3s ease;
+  }
+  .grid {
+    display: grid;
+    /* JS 会动态注入列数 */
+  }
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .wall {
+    background-color: var(--wall-color);
+    border-radius: 4px;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+  }
+  .dot {
+    width: 30%;
+    height: 30%;
+    background-color: var(--dot-color);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--dot-color);
+  }
+  .power-pellet {
+    width: 70%;
+    height: 70%;
+    background-color: var(--dot-color);
+    border-radius: 50%;
+    box-shadow: 0 0 15px var(--dot-color);
+    animation: blink 0.4s infinite alternate;
+  }
+  @keyframes blink { 
+    from { opacity: 1; transform: scale(1); } 
+    to { opacity: 0.4; transform: scale(0.8); } 
+  }
+  
+  .pacman {
+    background-color: var(--pacman-color);
+    border-radius: 50%;
+    width: 80%;
+    height: 80%;
+    clip-path: polygon(100% 74%, 44% 48%, 100% 21%, 100% 0, 74% 0, 50% 0, 0 0, 0 50%, 0 100%, 50% 100%, 74% 100%, 100% 100%);
+    animation: chomp 0.25s infinite alternate;
+    box-shadow: 0 0 10px var(--pacman-color);
+  }
+  @keyframes chomp { 
+    from { clip-path: polygon(100% 74%, 50% 50%, 100% 21%, 100% 0, 0 0, 0 100%, 100% 100%); } 
+    to { clip-path: polygon(100% 50%, 50% 50%, 100% 50%, 100% 0, 0 0, 0 100%, 100% 100%); } 
+  }
+  
+  .ghost {
+    border-radius: 50% 50% 0 0;
+    width: 90%;
+    height: 90%;
+    position: relative;
+    box-shadow: 0 0 10px currentColor;
+    transition: transform 0.1s linear;
+  }
+  .ghost::before {
+    content: '';
+    position: absolute;
+    top: 20%; left: 15%;
+    width: 25%; height: 25%;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 100% 0 0 white;
+  }
+  .ghost::after {
+    content: '';
+    position: absolute;
+    bottom: -15%;
+    left: 0;
+    width: 100%;
+    height: 20%;
+    background: inherit;
+    clip-path: polygon(0 0, 25% 100%, 50% 0, 75% 100%, 100% 0, 100% 0, 0 0);
+  }
+  .ghost.scared { 
+    background-color: #48cae4 !important; 
+    color: #48cae4;
+    box-shadow: 0 0 10px #48cae4;
+  }
+  .ghost.scared::before {
+    box-shadow: 100% 0 0 #ffb703;
+    background: #ffb703;
+  }
+  
+  .controls {
+    margin-top: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    width: 220px;
+  }
+  .btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 15px 0;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    cursor: pointer;
+    width: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s;
+  }
+  .btn:active { 
+    background: rgba(255,255,255,0.3); 
+    transform: scale(0.95);
+  }
+  .btn-wide { width: 100%; }
+  
+  @media (min-width: 768px) {
+    .controls { display: none; }
+  }
+  
+  #modal {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+  }
+  .modal-content {
+    background: #112240;
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    border: 2px solid var(--wall-color);
+    box-shadow: 0 0 30px rgba(0, 119, 182, 0.8);
+  }
+  .modal-title { font-size: 2rem; margin-bottom: 10px; color: var(--dot-color); }
+  .modal-desc { font-size: 1.2rem; margin-bottom: 20px; }
+  .btn-action {
+    background: #06d6a0;
+    border: none;
+    color: #000;
+    font-weight: bold;
+    padding: 12px 24px;
+    font-size: 1.2rem;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div id="header-panel">
+    <h1>吃豆人 ᗧ···ᗣ</h1>
+    <div class="subtitle">难度渐进的关卡挑战模式</div>
+    
+    <div id="score-board">
+      <div id="level-badge">关卡 1</div>
+      <div id="message">按方向键开始!</div>
+      <div>得分: <span id="score">0</span></div>
+    </div>
+  </div>
+  
+  <div id="game-wrapper">
+    <div id="game-container">
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+  
+  <!-- 手机端触控按钮 -->
+  <div class="controls">
+    <button class="btn btn-wide" onclick="setDirection(-1, 0)">⬆️</button>
+    <div style="width: 100%; display: flex; justify-content: space-between;">
+      <button class="btn" onclick="setDirection(0, -1)">⬅️</button>
+      <button class="btn" onclick="setDirection(0, 1)">➡️</button>
+    </div>
+    <button class="btn btn-wide" onclick="setDirection(1, 0)">⬇️</button>
+  </div>
+
+  <div id="modal">
+    <div class="modal-content">
+      <div class="modal-title" id="modal-title">过关！</div>
+      <div class="modal-desc" id="modal-desc">准备好迎接更难的挑战了吗？</div>
+      <button class="btn-action" id="modal-btn" onclick="nextLevel()">下一关</button>
+    </div>
+  </div>
+
+<script>
+// === 关卡数据设计 ===
+const levels = [
+  {
+    name: "第一关：初入迷宫",
+    tick: 220,         // 定时器间隔 (ms)
+    scaredTime: 8000,  // 幽灵逃跑时间
+    ghostTracking: 0.1,// 幽灵追踪概率 10%
+    map: [
+      "WWWWWWWWWWWWWWWWWWWWW",
+      "W.........W.........W",
+      "W.WWW.WWW.W.WWW.WWW.W",
+      "WPWWW.WWW.W.WWW.WWWPW",
+      "W...................W",
+      "W.WWW.W.WWWWW.W.WWW.W",
+      "W.....W...W...W.....W",
+      "WWWWW.WWW W WWW.WWWWW",
+      "    W.W       W.W    ",
+      "WWWWW.W WWGWW W.WWWWW",
+      "     .  WGGGW  .     ",
+      "WWWWW.W WWWWW W.WWWWW",
+      "    W.W       W.W    ",
+      "WWWWW.W WWWWW W.WWWWW",
+      "W.........W.........W",
+      "W.WWW.WWW.W.WWW.WWW.W",
+      "WP..W.....M.....W..PW",
+      "WWW.W.W.WWWWW.W.W.WWW",
+      "W.....W...W...W.....W",
+      "W.WWWWWWWWWWWWWWWWW.W",
+      "W...................W",
+      "WWWWWWWWWWWWWWWWWWWWW"
+    ]
+  },
+  {
+    name: "第二关：危机四伏",
+    tick: 180,         // 更快
+    scaredTime: 6000,  // 无敌时间变短
+    ghostTracking: 0.4,// 追踪概率 40%
+    map: [
+      "WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "W............W............W",
+      "W.WWWW.WWWWW.W.WWWWW.WWWW.W",
+      "WPWWWW.WWWWW.W.WWWWW.WWWWPW",
+      "W.........................W",
+      "W.WWWW.W.WWWWWWWWW.W.WWWW.W",
+      "W......W.....W.....W......W",
+      "WWWWWW.WWWWW W WWWWW.WWWWWW",
+      "     W.W           W.W     ",
+      "WWWWWW.W WWW G WWW W.WWWWWW",
+      "      .  W G G G W  .      ",
+      "WWWWWW.W WWWWWWWWW W.WWWWWW",
+      "     W.W           W.W     ",
+      "WWWWWW.W WWWWWWWWW W.WWWWWW",
+      "W............W............W",
+      "W.WWWW.WWWWW.W.WWWWW.WWWW.W",
+      "WP...W.......M.......W...PW",
+      "WWWW.W.W.WWWWWWWWW.W.W.WWWW",
+      "W......W.....W.....W......W",
+      "W.WWWWWWWWWW.W.WWWWWWWWWW.W",
+      "W.........................W",
+      "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
+    ]
+  },
+  {
+    name: "第三关：修罗深渊",
+    tick: 140,         // 极快
+    scaredTime: 4000,  // 无敌时间极短
+    ghostTracking: 0.7,// 幽灵极其聪明，70%概率直接寻路
+    map: [
+      "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "W..............W..............W",
+      "W.WWWWW.WWWWWW.W.WWWWWW.WWWWW.W",
+      "WPWWWWW.WWWWWW.W.WWWWWW.WWWWWPW",
+      "W.............................W",
+      "W.WWWWW.W.WWWWWWWWWWW.W.WWWWW.W",
+      "W.......W......W......W.......W",
+      "WWWWWWW.WWWWWW W WWWWWW.WWWWWWW",
+      "      W.W             W.W      ",
+      "WWWWWWW.W WWWW G WWWW W.WWWWWWW",
+      "       .  W G  G  G W  .       ",
+      "WWWWWWW.W WWWWWWWWWWW W.WWWWWWW",
+      "      W.W             W.W      ",
+      "WWWWWWW.W WWWWWWWWWWW W.WWWWWWW",
+      "W..............W..............W",
+      "W.WWWWW.WWWWWW.W.WWWWWW.WWWWW.W",
+      "WP....W........M.......W....PW",
+      "WWWWW.W.W.WWWWWWWWWWW.W.W.WWWWW",
+      "W.......W......W......W.......W",
+      "W.WWWWWWWWWWWW.W.WWWWWWWWWWWW.W",
+      "W.............................W",
+      "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+    ]
+  }
+];
+
+// 核心状态源
+let currentLevelIdx = 0;
+let width = 0;
+let height = 0;
+let layout = [];
+let cells = [];
+
+// 游戏状态
+let score = 0;
+let pacmanPos = {r: 0, c: 0};
+let pacmanDir = {r: 0, c: 0};
+let nextDir = {r: 0, c: 0};
+let gameInterval = null;
+let gameOver = false;
+let scaredTimer = null;
+let ghosts = [];
+
+const grid = document.getElementById('grid');
+const pacmanEl = document.createElement('div');
+pacmanEl.classList.add('pacman');
+
+// === 关卡加载逻辑 ===
+function loadLevel(idx) {
+  if (idx >= levels.length) {
+    showModal("🏆 游戏通关！", "你已完成所有关卡挑战！", "重新开始", () => {
+      score = 0;
+      updateScore();
+      loadLevel(0);
+    });
+    return;
+  }
+  
+  currentLevelIdx = idx;
+  const level = levels[idx];
+  width = level.map[0].length;
+  height = level.map.length;
+  layout = [];
+  cells = [];
+  ghosts = [];
+  pacmanDir = {r: 0, c: 0};
+  nextDir = {r: 0, c: 0};
+  gameOver = false;
+  clearInterval(gameInterval);
+  gameInterval = null;
+  
+  // 动态调整细胞大小以适应大地图
+  const baseSize = window.innerWidth < 600 ? 15 : 20;
+  if (width > 27) {
+    document.documentElement.style.setProperty('--cell-size', (baseSize * 0.8) + 'px');
+  } else {
+    document.documentElement.style.setProperty('--cell-size', baseSize + 'px');
+  }
+
+  document.getElementById('level-badge').innerText = `关卡 ${idx + 1}`;
+  document.getElementById('message').innerText = "按方向键开始!";
+  document.getElementById('message').style.color = "var(--dot-color)";
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `repeat(${width}, var(--cell-size))`;
+
+  const ghostColors = ['var(--ghost-1)', 'var(--ghost-2)', 'var(--ghost-3)', 'var(--ghost-4)', 'var(--ghost-5)'];
+  let ghostCount = 0;
+
+  for (let r = 0; r < height; r++) {
+    for (let c = 0; c < width; c++) {
+      let char = level.map[r][c];
+      let val = 2; // default empty
+      
+      if (char === 'W') val = 1;
+      else if (char === '.') val = 0;
+      else if (char === 'P') val = 3;
+      else if (char === 'G') {
+        val = 4;
+        ghosts.push({
+          r: r, c: c, 
+          color: ghostColors[ghostCount % ghostColors.length],
+          el: document.createElement('div'), 
+          dir: {r: -1, c: 0}, 
+          isScared: false, 
+          start: {r: r, c: c}
+        });
+        ghostCount++;
+      } else if (char === 'M') {
+        val = 2;
+        pacmanPos = {r: r, c: c};
+      }
+      
+      layout.push(val);
+      
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      
+      if (val === 1) cell.classList.add('wall');
+      else if (val === 0) cell.classList.add('dot-cell');
+      else if (val === 3) cell.classList.add('power-pellet-cell');
+      
+      if (val === 0) {
+        const dot = document.createElement('div');
+        dot.classList.add('dot');
+        cell.appendChild(dot);
+      } else if (val === 3) {
+        const power = document.createElement('div');
+        power.classList.add('power-pellet');
+        cell.appendChild(power);
+      }
+      
+      grid.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+
+  // 初始化幽灵视图
+  ghosts.forEach(g => {
+    g.el.classList.add('ghost');
+    g.el.style.color = g.color;
+    g.el.style.backgroundColor = g.color;
+    cells[getIndex(g.r, g.c)].appendChild(g.el);
+  });
+
+  pacmanEl.style.display = 'block';
+  drawPacman();
+  document.getElementById('modal').style.display = 'none';
+}
+
+function getIndex(r, c) {
+  if (c < 0) c = width - 1;
+  if (c >= width) c = 0;
+  return r * width + c;
+}
+
+function drawPacman() {
+  const cell = cells[getIndex(pacmanPos.r, pacmanPos.c)];
+  cell.appendChild(pacmanEl);
+  if (pacmanDir.c === 1) pacmanEl.style.transform = 'rotate(0deg)';
+  else if (pacmanDir.c === -1) pacmanEl.style.transform = 'rotate(180deg)';
+  else if (pacmanDir.r === -1) pacmanEl.style.transform = 'rotate(-90deg)';
+  else if (pacmanDir.r === 1) pacmanEl.style.transform = 'rotate(90deg)';
+}
+
+// === 输入控制 ===
+document.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'w', 'W'].includes(e.key)) setDirection(-1, 0);
+  if (['ArrowDown', 's', 'S'].includes(e.key)) setDirection(1, 0);
+  if (['ArrowLeft', 'a', 'A'].includes(e.key)) setDirection(0, -1);
+  if (['ArrowRight', 'd', 'D'].includes(e.key)) setDirection(0, 1);
+});
+
+function setDirection(r, c) {
+  nextDir = {r, c};
+  if (!gameInterval && !gameOver) {
+    document.getElementById('message').innerText = levels[currentLevelIdx].name;
+    startGame();
+  }
+}
+
+function isValidMove(r, c, dir) {
+  let nextC = c + dir.c;
+  if (nextC < 0) nextC = width - 1;
+  if (nextC >= width) nextC = 0;
+  const idx = getIndex(r + dir.r, nextC);
+  return layout[idx] !== 1 && layout[idx] !== 4;
+}
+
+// === 游戏循环 ===
+function tick() {
+  movePacman();
+  moveGhosts();
+  checkCollision();
+}
+
+function movePacman() {
+  if (isValidMove(pacmanPos.r, pacmanPos.c, nextDir)) {
+    pacmanDir = {...nextDir};
+  }
+  if (isValidMove(pacmanPos.r, pacmanPos.c, pacmanDir)) {
+    pacmanPos.r += pacmanDir.r;
+    pacmanPos.c += pacmanDir.c;
+    if (pacmanPos.c < 0) pacmanPos.c = width - 1;
+    if (pacmanPos.c >= width) pacmanPos.c = 0;
+  }
+  
+  const idx = getIndex(pacmanPos.r, pacmanPos.c);
+  const cell = cells[idx];
+  
+  if (cell.classList.contains('dot-cell') && cell.querySelector('.dot')) {
+    cell.innerHTML = '';
+    cell.classList.remove('dot-cell');
+    score += 10;
+    updateScore();
+  }
+  if (cell.classList.contains('power-pellet-cell') && cell.querySelector('.power-pellet')) {
+    cell.innerHTML = '';
+    cell.classList.remove('power-pellet-cell');
+    score += 50;
+    updateScore();
+    scareGhosts();
+  }
+  
+  drawPacman();
+}
+
+// 曼哈顿距离计算
+function getDistance(r1, c1, r2, c2) {
+  return Math.abs(r1 - r2) + Math.abs(c1 - c2);
+}
+
+function moveGhosts() {
+  const levelConfig = levels[currentLevelIdx];
+  
+  ghosts.forEach(g => {
+    const directions = [ {r: -1, c: 0}, {r: 1, c: 0}, {r: 0, c: -1}, {r: 0, c: 1} ];
+    let validMoves = directions.filter(d => {
+      // 防止原地疯狂掉头
+      if (d.r === -g.dir.r && d.c === -g.dir.c) return false;
+      let nr = g.r + d.r;
+      let nc = g.c + d.c;
+      if (nc < 0) nc = width - 1;
+      if (nc >= width) nc = 0;
+      return layout[getIndex(nr, nc)] !== 1; // 只能走空地或幽灵门
+    });
+    
+    if (validMoves.length === 0) validMoves = [{r: -g.dir.r, c: -g.dir.c}];
+    
+    let chosenMove;
+    // AI 寻路逻辑
+    if (!g.isScared && Math.random() < levelConfig.ghostTracking) {
+      // 追踪模式：选择离 Pacman 最近的一步
+      let minDist = Infinity;
+      chosenMove = validMoves[0];
+      for (let m of validMoves) {
+        let nr = g.r + m.r;
+        let nc = g.c + m.c;
+        let dist = getDistance(nr, nc, pacmanPos.r, pacmanPos.c);
+        if (dist < minDist) {
+          minDist = dist;
+          chosenMove = m;
+        }
+      }
+    } else {
+      // 随机模式（或者受惊吓模式乱跑）
+      chosenMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+    }
+    
+    g.dir = chosenMove;
+    g.r += g.dir.r;
+    g.c += g.dir.c;
+    
+    if (g.c < 0) g.c = width - 1;
+    if (g.c >= width) g.c = 0;
+    
+    cells[getIndex(g.r, g.c)].appendChild(g.el);
+  });
+}
+
+function scareGhosts() {
+  const levelConfig = levels[currentLevelIdx];
+  ghosts.forEach(g => {
+    g.isScared = true;
+    g.el.classList.add('scared');
+  });
+  if (scaredTimer) clearTimeout(scaredTimer);
+  scaredTimer = setTimeout(() => {
+    ghosts.forEach(g => {
+      g.isScared = false;
+      g.el.classList.remove('scared');
+    });
+  }, levelConfig.scaredTime);
+}
+
+function checkCollision() {
+  ghosts.forEach(g => {
+    if (g.r === pacmanPos.r && g.c === pacmanPos.c) {
+      if (g.isScared) {
+        score += 200;
+        updateScore();
+        g.el.classList.remove('scared');
+        g.isScared = false;
+        g.r = g.start.r;
+        g.c = g.start.c;
+        cells[getIndex(g.r, g.c)].appendChild(g.el);
+      } else {
+        gameOver = true;
+        clearInterval(gameInterval);
+        showModal("💥 游戏结束", `最终得分: ${score}`, "重新挑战", () => {
+          score = 0;
+          updateScore();
+          loadLevel(currentLevelIdx);
+        });
+        pacmanEl.style.display = 'none';
+      }
+    }
+  });
+}
+
+function updateScore() {
+  document.getElementById('score').innerText = score;
+  if (!document.querySelectorAll('.dot').length && !document.querySelectorAll('.power-pellet').length) {
+    gameOver = true;
+    clearInterval(gameInterval);
+    
+    if (currentLevelIdx < levels.length - 1) {
+      showModal("🎉 过关！", `成功通关 ${levels[currentLevelIdx].name}`, "下一关", () => {
+        loadLevel(currentLevelIdx + 1);
+      });
+    } else {
+      showModal("🏆 游戏通关！", `你已完成所有挑战，最终得分: ${score}`, "再玩一次", () => {
+        score = 0;
+        updateScore();
+        loadLevel(0);
+      });
+    }
+  }
+}
+
+function startGame() {
+  gameInterval = setInterval(tick, levels[currentLevelIdx].tick);
+}
+
+// UI 辅助
+function showModal(title, desc, btnText, callback) {
+  document.getElementById('modal-title').innerText = title;
+  document.getElementById('modal-desc').innerText = desc;
+  const btn = document.getElementById('modal-btn');
+  btn.innerText = btnText;
+  btn.onclick = callback;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+// 暴露到全局
+window.setDirection = setDirection;
+
+// 初始化第一关
+loadLevel(0);
+</script>
+</body>
+</html>
